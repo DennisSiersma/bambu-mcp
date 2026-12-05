@@ -10,8 +10,7 @@ beeld: versturen gebeurt in de app.
 
 ## Wacht op een besluit van Dennis
 
-- **Licentie.** De repo is openbaar maar heeft nog geen licentiebestand; zonder licentie mag
-  een ander de code formeel niet hergebruiken.
+- Niets.
 
 ## Af
 
@@ -23,6 +22,8 @@ Zes tools: `list_presets`, `model_info`, `prepare_project`, `slice`, `render_pla
 Op 5 december 2026 met akkoord van Dennis toegevoegd aan Claude Code als `bambu-studio`
 (gebruikersinstelling, `claude mcp add --scope user`); `claude mcp get bambu-studio` meldde
 daarna "Connected". Aan Claude Desktop (`claude_desktop_config.json`) is hij niet toegevoegd.
+
+Op 5 december 2026 koos Dennis de MIT-licentie; `LICENSE` staat in de repo.
 
 Getest op deze Mac (niets geprint):
 

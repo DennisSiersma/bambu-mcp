@@ -3,6 +3,8 @@ name = "bambu-mcp"
 version = "0.1.0"
 description = "MCP-connector voor Bambu Studio: modellen voorbereiden, slicen en in de app openen (stuurt de printer niet aan)"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["mcp>=1.9,<2"]
 

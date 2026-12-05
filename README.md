@@ -101,3 +101,8 @@ Het tweede script roept alle tools aan via de MCP-server en slicet twee STL's ui
 daarna het project in Bambu Studio. Uitvoer komt in `work/`. Er wordt niets geprint.
 
 Stand van zaken en wat niet is getest: [docs/voortgang.md](docs/voortgang.md).
+
+## Licentie
+
+[MIT](LICENSE). Bambu Studio zelf is van Bambu Lab en valt onder zijn eigen licentie (AGPL-3.0);
+deze connector bevat er geen code van en roept alleen de geïnstalleerde app aan.
