@@ -2,6 +2,7 @@
 
     uv run python tests/e2e_fiat.py            # alles behalve openen in de app
     uv run python tests/e2e_fiat.py --open     # opent daarna het project in Bambu Studio
+    GEOMETRY_3MF=/pad/naar/fusion.3mf uv run python tests/e2e_fiat.py   # test ook een 3MF zonder instellingen
 
 Er wordt niets geprint en niets naar de printer gestuurd. Uitvoer komt in work/.
 """
@@ -16,6 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # Standaard: het project fiat-sleutelhoes naast deze map. Anders: FIAT_STL_DIR=/pad/naar/stl
 STL_DIR = os.environ.get("FIAT_STL_DIR", os.path.join(os.path.dirname(ROOT), "fiat-sleutelhoes", "stl"))
 PARTS = ["Fiat500-onder-ringoog.stl", "Fiat500-onder-airtag.stl"]
+TOP = "Fiat500-boven.stl"
 PRINTER = "Bambu Lab X1 Carbon 0.4 nozzle"
 PROCESS = "0.20mm Standard @BBL X1C"
 FILAMENT = "Generic PETG"
@@ -94,6 +96,52 @@ async def main():
     line("airtag, georiënteerd + steun", s2)
     s3 = await call("slice", models=[project], settings={"wall_loops": 3}, output=os.path.join(WORK, "Fiat500-onder-3wanden.gcode.3mf"))
     line("beide, 3 wanden (override)", s3)
+
+    # complete hoes: bovenhelft samen met een onderhelft op één plaat
+    top = os.path.join(STL_DIR, TOP)
+    i = await call("model_info", path=top)
+    o = i["objects"][0]
+    print(f"\nmodel_info {o['name']}: {o['size_mm']} mm, {o['volume_cm3']} cm3, waterdicht: {o['manifold']}")
+    line("Fiat500-boven", await call("slice", models=[top], printer=PRINTER, process=PROCESS, filament=FILAMENT,
+                                     output=os.path.join(WORK, "Fiat500-boven.gcode.3mf")))
+    for variant, bottom in zip(("ringoog", "airtag"), stls):
+        proj = os.path.join(WORK, f"Fiat500-hoes-{variant}.3mf")
+        await call("prepare_project", models=[top, bottom], printer=PRINTER, process=PROCESS, filament=FILAMENT, output=proj)
+        line(f"complete hoes ({variant})", await call("slice", models=[proj]))
+        await call("render_plate", model=proj, view="iso", output=os.path.join(WORK, f"hoes-{variant}.png"))
+
+    # kopieën, draaien en schalen per model
+    multi = os.path.join(WORK, "Fiat500-ringoog-3x.3mf")
+    p3 = await call("prepare_project", models=[{"path": stls[0], "copies": 3}, top], printer=PRINTER, filament=FILAMENT, output=multi)
+    print("\nprepare_project(3 kopieën + boven):", p3["object_count"], "objecten op", len(p3["plates"]), "plaat")
+    line("3x ringoog + boven", await call("slice", models=[multi]))
+    line("ringoog omgekeerd", await call("slice", models=[{"path": stls[0], "rotate_x": 180}], printer=PRINTER, filament=FILAMENT,
+                                         output=os.path.join(WORK, "proef-omgekeerd.gcode.3mf")))
+    line("ringoog op 150%", await call("slice", models=[{"path": stls[0], "scale": 1.5}], printer=PRINTER, filament=FILAMENT,
+                                       output=os.path.join(WORK, "proef-150.gcode.3mf")))
+
+    # twee filamenten: boven in een andere kleur dan onder, en steun met een tweede filament
+    duo = os.path.join(WORK, "Fiat500-hoes-tweekleurig.3mf")
+    p4 = await call("prepare_project", models=[{"path": top, "filament": 2}, stls[0]], printer=PRINTER,
+                    filament=[FILAMENT, "Bambu PETG Basic @BBL X1C"], filament_colors=["#F2F2F2", "#C62828"], output=duo)
+    print("\nprepare_project(twee filamenten):", p4["filaments"], p4["filament_colors"])
+    s4 = await call("slice", models=[duo])
+    line("hoes ringoog, tweekleurig", s4)
+    print("   per filament:", [(f["slot"], f["type"], f["color"], f["used_g"]) for f in s4["plates"][0]["filaments"]],
+          "| wissels:", s4["plates"][0].get("filament_changes"))
+    s5 = await call("slice", models=[stls[1]], printer=PRINTER, filament=[FILAMENT, "Bambu PETG Basic @BBL X1C"],
+                    settings={"enable_support": True, "support_interface_filament": 2},
+                    output=os.path.join(WORK, "proef-steun-tweede-filament.gcode.3mf"))
+    line("airtag, steunlaag in filament 2", s5)
+
+    # 3MF zonder Bambu-instellingen (zoals uit Fusion): alleen als er een is opgegeven
+    geo = os.environ.get("GEOMETRY_3MF")
+    if geo:
+        g = await call("prepare_project", models=[geo], printer=PRINTER, filament=FILAMENT, output=os.path.join(WORK, "proef-geometrie.3mf"))
+        print("\nprepare_project(3MF zonder instellingen):", g["object_count"], "objecten:", [m["model"] for m in g.get("models", [])])
+        line("3MF zonder instellingen", await call("slice", models=[os.path.join(WORK, "proef-geometrie.3mf")]))
+    else:
+        print("\n3MF zonder instellingen: overgeslagen (zet GEOMETRY_3MF=/pad/naar/bestand.3mf)")
 
     for view in ("iso", "top"):
         png = os.path.join(WORK, f"plaat-{view}.png")

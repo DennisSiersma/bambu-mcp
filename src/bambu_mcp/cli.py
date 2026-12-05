@@ -35,6 +35,8 @@ _NOISE = (
     # Bij een eigen profiel zoekt de CLI het ouderprofiel in een map die de Mac-app niet heeft.
     # Het meegegeven profiel is al volledig, dus de melding zegt niets (gcode is identiek).
     "can not load parent",
+    # Dezelfde melding komt ook uit het resultaat van de plaat; hier is het een herhaling.
+    "found NON_CRITICAL slicing warnings",
 )
 
 

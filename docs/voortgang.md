@@ -6,11 +6,16 @@ beeld: versturen gebeurt in de app.
 ## Nu
 
 - Eerste versie (0.1.0) staat op `main`, openbaar op https://github.com/DennisSiersma/bambu-mcp
-  (eerste commit `a74933a`). Er loopt geen ander werk.
+  (eerste commit `a74933a`).
+- Uitbreidingen (kopieën, draaien, schalen, 3MF zonder instellingen, meerdere filamenten, Engelse
+  README, tests op GitHub) staan op de branch `uitbreidingen`, pull request
+  https://github.com/DennisSiersma/bambu-mcp/pull/1. Nog niet samengevoegd met `main`; de server
+  die in Claude Code en Claude Desktop is ingesteld draait uit deze map en gebruikt dus de branch
+  die hier is uitgecheckt.
 
 ## Wacht op een besluit van Dennis
 
-- Niets.
+- Pull request 1 samenvoegen met `main`.
 
 ## Af
 
@@ -67,12 +72,76 @@ Wat onderweg bleek, en hoe het is opgelost:
 - **Booleaanse opties werken op de opdrachtregel anders dan getallen.** Losse instellingen gaan
   daarom via het platgeslagen profiel, en worden in het project als wijziging vastgelegd.
 - **Een project zonder printerinstellingen opnieuw laden met profielen laat de opdrachtregel
-  crashen.** De connector maakt zulke projecten niet en weigert een 3MF zonder
-  Bambu-instellingen.
+  crashen.** De connector maakt zulke projecten niet. Een 3MF zonder Bambu-instellingen werd in
+  de eerste versie geweigerd; sinds de uitbreidingen wordt die eerst naar STL omgezet.
+
+### 5 december 2026 - uitbreidingen (branch `uitbreidingen`, pull request 1)
+
+Op verzoek van Dennis gebouwd:
+
+- **Kopieën, draaien en schalen per model.** Een model is een pad of een object met `copies`,
+  `rotate_x`, `rotate_y`, `rotate_z`, `scale` en `filament`. Kopieën gaan via `--clone-objects`;
+  draaien en schalen gebeurt op een tijdelijke kopie van de STL (`mesh.py`), omdat `--rotate` en
+  `--scale` van de opdrachtregel voor alle objecten tegelijk gelden. Het origineel verandert niet.
+- **3MF zonder Bambu-instellingen als invoer** (bijvoorbeeld uit Fusion). De connector laat
+  Bambu Studio er eerst STL's van maken, één per lichaam, en zet die op de plaat.
+- **Meerdere filamenten.** `filament` mag een lijst zijn, `filament_colors` geeft een kleur per
+  plek, en een model kiest zijn plek met `filament`. Steun in een ander filament gaat via
+  `settings` (getest met `support_interface_filament`).
+- **Engelse README** (`README.md`); de Nederlandse staat in `README.nl.md`.
+- **Tests op GitHub** (`.github/workflows/tests.yml`): bij elke push en pull request de tests
+  zonder app op Linux, en de volledige reeks op een macOS-runner met Bambu Studio 02.09.02.62 uit
+  de releases van Bambu Lab (sha256 gecontroleerd). Wekelijks dezelfde reeks met de nieuwste
+  release.
+
+Getest op deze Mac (niets geprint):
+
+- `uv run pytest -q`: 30 tests geslaagd. Zonder de app: 20 geslaagd, 10 overgeslagen.
+- `tests/e2e_fiat.py`, zelfde printer, proces, filament en plaat als hierboven:
+
+  | Wat | Printtijd | Filament | Opmerking |
+  | --- | --- | --- | --- |
+  | Fiat500-boven | 16m 17s | 2,20 g | 48 lagen |
+  | complete hoes ringoog (boven + onder) | 32m 28s | 6,34 g | |
+  | complete hoes airtag (boven + onder) | 40m 51s | 9,71 g | |
+  | 3x onder-ringoog + 1x boven | 52m 05s | 14,61 g | |
+  | onder-ringoog op zijn kop (`rotate_x: 180`) | 26m 16s | | waarschuwing "floating cantilever" |
+  | onder-ringoog op 150% | 45m 27s | 13,72 g | zelfde waarschuwing |
+  | complete hoes ringoog in twee kleuren | 2u 14m | 35,20 g | 23,41 g + 11,79 g, 48 wissels |
+  | airtag met steunlaag in filament 2 | 50m 56s | 13,48 g | afveegtoren verplaatst naar y=214 |
+  | 3MF uit Fusion (2 lichamen) | 1u 03m | 30,52 g | |
+
+- PETG en PLA door elkaar slicet zonder fout of waarschuwing. Of dat op de printer goed gaat
+  (hechting, temperaturen) zegt dat niet.
+
+Wat onderweg bleek:
+
+- **`--repetitions` werkt niet** bij slicen van alle platen; `--clone-objects` wel (het getal is
+  het totaal per invoerbestand).
+- **Meer filamenten zonder kleur per filament** geeft "grouping result does not cover filament
+  1". De connector geeft altijd kleuren mee.
+- **Alleen steun in het tweede filament**: de afveegtoren blijft dan op y=238 staan en Bambu
+  Studio keurt zijn eigen gcode af ("outside of the printable area"). De connector zet de toren
+  naar binnen; `wipe_tower_x` en `wipe_tower_y` zijn ook zelf in te stellen.
+- **Een 3MF-invoer met dezelfde naam als de standaarduitvoer** zou worden overschreven; de
+  uitvoer heet dan `<naam>-project.3mf`.
+- **Zonder grafische omgeving meldt `--export-png` succes maar schrijft het niets.** Zo bleek op
+  de runner van GitHub. `render_plate` zegt dat nu met zoveel woorden.
 
 ## Open
 
 Niet getest of niet bewezen:
+
+- **Het plaatje op GitHub**: op de macOS-runner slaagden bij de eerste run 26 van de 27 tests,
+  ook het slicen. Alleen `--export-png` schreef daar geen plaatje (geen grafische omgeving);
+  die test wordt op GitHub overgeslagen en is dus alleen op deze Mac bewezen.
+- **De wekelijkse run met de nieuwste Bambu Studio** heeft nog niet gedraaid.
+- **Meerkleurendruk op de printer**: alleen gesliced. De plek van de afveegtoren en de
+  spoelhoeveelheden zijn de standaardwaarden van Bambu Studio en zijn niet beoordeeld.
+- **Draaien over andere hoeken dan 180 graden** is alleen met een kubus en een balk getest, niet
+  met de hoes.
+- **3MF uit Fusion**: getest met één bestand met twee lichamen. Kleuren of eenheden anders dan
+  millimeter in zo'n bestand zijn niet getest.
 
 - **Er is niets geprint.** Tijden en gewichten zijn schattingen van de slicer.
 - **Versturen vanuit de app** met een bestand van deze connector is niet geprobeerd. In het
@@ -94,6 +163,7 @@ Niet getest of niet bewezen:
 Niet gebouwd (bewust buiten deze versie):
 
 - Alles richting printer: versturen, status, camera.
-- Meerkleurendruk en meerdere filamenten.
-- Geometrie-3MF (zonder Bambu-instellingen) als invoer voor `prepare_project`.
-- Aantal kopieën, schalen en draaien via de tools.
+- Een bestaand Bambu Studio-project opnieuw indelen (objecten toevoegen of verplaatsen).
+- Draaien en schalen per lichaam binnen een 3MF; het geldt voor het hele bestand.
+- Meerdere kleuren binnen één object (schilderen); een filament geldt per model.
+- Foutmeldingen in het Engels; ze zijn Nederlands.

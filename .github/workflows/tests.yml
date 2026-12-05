@@ -1,0 +1,111 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Monday morning, against the newest Bambu Studio release (see "Pick the release").
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      bambu_studio:
+        description: "Bambu Studio release tag (e.g. v02.09.02.62) or 'latest'"
+        default: "v02.09.02.62"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The release this server was built and tested against.
+  BAMBU_STUDIO_PINNED: v02.09.02.62
+
+jobs:
+  unit:
+    name: Unit tests (no Bambu Studio)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Run the tests that need no app
+        run: uv run --locked pytest -q -rs
+
+  bambu-studio:
+    name: Full suite with Bambu Studio
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      WANTED: ${{ inputs.bambu_studio }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Pick the release
+        id: pick
+        run: |
+          set -euo pipefail
+          # Pushes and pull requests test against the pinned release, so a red run means this
+          # repository broke. The weekly run takes the newest release, so a red run there means
+          # a Bambu Studio update changed something.
+          case "$EVENT" in
+            schedule) want=latest ;;
+            workflow_dispatch) want="${WANTED:-$BAMBU_STUDIO_PINNED}" ;;
+            *) want="$BAMBU_STUDIO_PINNED" ;;
+          esac
+          if [ "$want" = latest ]; then
+            gh api repos/bambulab/BambuStudio/releases/latest > release.json
+          else
+            gh api "repos/bambulab/BambuStudio/releases/tags/$want" > release.json
+          fi
+          jq -e '[.assets[] | select(.name | test("^Bambu_Studio_mac.*\\.dmg$"))][0]' release.json > asset.json
+          tag=$(jq -r .tag_name release.json)
+          {
+            echo "tag=$tag"
+            echo "url=$(jq -r .browser_download_url asset.json)"
+            echo "digest=$(jq -r '.digest // ""' asset.json)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Bambu Studio $tag ($(jq -r .name asset.json))" >> "$GITHUB_STEP_SUMMARY"
+          rm release.json asset.json
+
+      - name: Cache the disk image
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: ~/bambu-studio-dmg
+          key: bambu-studio-mac-${{ steps.pick.outputs.tag }}
+
+      - name: Download Bambu Studio
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          URL: ${{ steps.pick.outputs.url }}
+        run: |
+          mkdir -p ~/bambu-studio-dmg
+          curl -fL --retry 3 -o ~/bambu-studio-dmg/BambuStudio.dmg "$URL"
+
+      - name: Check the download and unpack it
+        env:
+          DIGEST: ${{ steps.pick.outputs.digest }}
+        run: |
+          set -euo pipefail
+          case "$DIGEST" in
+            sha256:*) echo "${DIGEST#sha256:}  $HOME/bambu-studio-dmg/BambuStudio.dmg" | shasum -a 256 -c - ;;
+            *) echo "The release lists no sha256 for the disk image." >&2; exit 1 ;;
+          esac
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" ~/bambu-studio-dmg/BambuStudio.dmg
+          app=$(find "$RUNNER_TEMP/dmg" -maxdepth 1 -name '*.app' | head -n 1)
+          ditto "$app" "$RUNNER_TEMP/BambuStudio.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          test -x "$RUNNER_TEMP/BambuStudio.app/Contents/MacOS/BambuStudio"
+          echo "BAMBU_STUDIO_APP=$RUNNER_TEMP/BambuStudio.app" >> "$GITHUB_ENV"
+
+      - name: Run all tests
+        env:
+          # A hosted runner has no graphics, and without it `--export-png` writes no picture.
+          BAMBU_MCP_NO_RENDER: "1"
+        run: uv run --locked pytest -q -rs
