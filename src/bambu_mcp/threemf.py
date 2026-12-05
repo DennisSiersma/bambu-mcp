@@ -238,12 +238,14 @@ def rewrite(path: Path, changes: dict[str, bytes]) -> None:
             tmp.unlink()
 
 
-def repair_project(path: Path, changed: dict[str, list[str]] | None = None) -> dict:
+def repair_project(path: Path, changed: dict[str, list[str]] | None = None, project_values: dict | None = None) -> dict:
     """Maak een door de opdrachtregel geschreven project schoon en leg vast wat van het profiel afwijkt.
 
     `changed` = {"process": [...], "filament": [...], "machine": [...]}: sleutels die bewust anders zijn
     dan het gekozen profiel. Ze komen in `different_settings_to_system`, zodat de app ze als wijziging
     op het profiel toont en ze niet vervangt door de profielwaarde.
+    `project_values`: waarden die bij het project horen en in geen profiel staan (zoals de plek van de
+    afveegtoren); ze worden rechtstreeks in de projectinstellingen gezet.
     """
     changes: dict[str, bytes] = {}
     report = {"object_settings_removed": 0}
@@ -259,8 +261,11 @@ def repair_project(path: Path, changed: dict[str, list[str]] | None = None) -> d
                 ET.fromstring(cleaned)
             except ET.ParseError as e:
                 raise ThreeMFError(f"Het project is niet te repareren (model_settings.config: {e}).") from None
-        if changed and any(changed.values()) and PROJECT_SETTINGS in names:
+        if ((changed and any(changed.values())) or project_values) and PROJECT_SETTINGS in names:
             ps = json.loads(z.read(PROJECT_SETTINGS))
+            for key, value in (project_values or {}).items():
+                ps[key] = value
+            changed = changed or {}
             n_fil = max(1, len(ps.get("filament_settings_id") or [1]))
             diff = list(ps.get("different_settings_to_system") or [])
             diff += [""] * (n_fil + 2 - len(diff))
