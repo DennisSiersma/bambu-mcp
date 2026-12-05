@@ -5,17 +5,13 @@ beeld: versturen gebeurt in de app.
 
 ## Nu
 
-- Eerste versie (0.1.0) staat op `main`, openbaar op https://github.com/DennisSiersma/bambu-mcp
-  (eerste commit `a74933a`).
-- Uitbreidingen (kopieën, draaien, schalen, 3MF zonder instellingen, meerdere filamenten, Engelse
-  README, tests op GitHub) staan op de branch `uitbreidingen`, pull request
-  https://github.com/DennisSiersma/bambu-mcp/pull/1. Nog niet samengevoegd met `main`; de server
-  die in Claude Code en Claude Desktop is ingesteld draait uit deze map en gebruikt dus de branch
-  die hier is uitgecheckt.
+- Alles staat op `main`, openbaar op https://github.com/DennisSiersma/bambu-mcp. Er loopt geen
+  ander werk. De server die in Claude Code en Claude Desktop is ingesteld draait uit deze map,
+  waar `main` is uitgecheckt.
 
 ## Wacht op een besluit van Dennis
 
-- Pull request 1 samenvoegen met `main`.
+- Niets.
 
 ## Af
 
@@ -75,7 +71,10 @@ Wat onderweg bleek, en hoe het is opgelost:
   crashen.** De connector maakt zulke projecten niet. Een 3MF zonder Bambu-instellingen werd in
   de eerste versie geweigerd; sinds de uitbreidingen wordt die eerst naar STL omgezet.
 
-### 5 december 2026 - uitbreidingen (branch `uitbreidingen`, pull request 1)
+### 5 december 2026 - uitbreidingen (pull request 1, samengevoegd als `30fcb31`)
+
+https://github.com/DennisSiersma/bambu-mcp/pull/1, met akkoord van Dennis samengevoegd nadat beide
+tests op GitHub groen waren (macOS: 29 geslaagd, het plaatje overgeslagen).
 
 Op verzoek van Dennis gebouwd:
 
