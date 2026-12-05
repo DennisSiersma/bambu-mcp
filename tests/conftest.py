@@ -1,3 +1,4 @@
+import os
 import struct
 
 import pytest
@@ -58,3 +59,8 @@ def box_3mf(tmp_path):
 
 
 needs_app = pytest.mark.skipif(not profiles.binary_path().exists(), reason="Bambu Studio staat niet in /Applications")
+
+# Op een runner zonder grafische omgeving schrijft `--export-png` geen plaatje; de workflow zet dit aan.
+needs_render = pytest.mark.skipif(
+    os.environ.get("BAMBU_MCP_NO_RENDER") == "1", reason="geen grafische omgeving (BAMBU_MCP_NO_RENDER=1)"
+)

@@ -119,7 +119,9 @@ project horen en niet bij een profiel, zoals `wipe_tower_x` en `wipe_tower_y`, w
 - Een bestaand Bambu Studio-project kun je niet opnieuw indelen; `slice` kan het wel opnieuw
   slicen met andere profielen of instellingen.
 - Draaien en schalen geldt per model, niet per lichaam binnen een 3MF.
-- Het plaatje toont de modellen, niet het bed en niet de printbanen.
+- Het plaatje toont de modellen, niet het bed en niet de printbanen. Het heeft een grafische
+  omgeving nodig: op een machine zonder (een server, een runner) meldt `render_plate` dat er geen
+  plaatje is gemaakt.
 - Alleen de profielen van Bambu Lab (`BBL`) en je eigen profielen, niet die van andere merken.
 - Printtijd en gewicht zijn schattingen van de slicer.
 - Bij een update van Bambu Studio kunnen opties en bestandsopbouw veranderen; draai dan de
@@ -135,7 +137,9 @@ Tests die Bambu Studio nodig hebben worden overgeslagen als de app er niet staat
 ([tests.yml](.github/workflows/tests.yml)) draaien bij elke push en pull request de tests zonder
 app op Linux, en de volledige reeks op een macOS-runner met Bambu Studio 02.09.02.62, opgehaald
 uit de releases van Bambu Lab. Een wekelijkse run doet hetzelfde met de nieuwste release; breekt
-een update van Bambu Studio iets, dan zie je het daar.
+een update van Bambu Studio iets, dan zie je het daar. Eén test wordt op GitHub overgeslagen: het
+plaatje van de plaat. Een runner heeft geen grafische omgeving en Bambu Studio schrijft dan geen
+afbeelding.
 
 ```bash
 uv run python tests/e2e_fiat.py

@@ -105,4 +105,7 @@ jobs:
           echo "BAMBU_STUDIO_APP=$RUNNER_TEMP/BambuStudio.app" >> "$GITHUB_ENV"
 
       - name: Run all tests
+        env:
+          # A hosted runner has no graphics, and without it `--export-png` writes no picture.
+          BAMBU_MCP_NO_RENDER: "1"
         run: uv run --locked pytest -q -rs

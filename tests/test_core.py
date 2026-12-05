@@ -1,10 +1,11 @@
 import os
+from pathlib import Path
 
 import pytest
 
 from bambu_mcp import core, threemf
 
-from conftest import needs_app
+from conftest import needs_app, needs_render
 
 X1C = "Bambu Lab X1 Carbon 0.4 nozzle"
 
@@ -62,10 +63,24 @@ def test_cube_from_stl_to_sliced_file(cube, tmp_path):
     assert plate["layers"] == 100 and plate["print_time_s"] > 300
     assert 2.0 < r["total"]["filament_g"] < 12.0   # 8 cm3 massief PETG zou ~10 g zijn
     assert r["filaments"] == ["Generic PETG"] and r["support_used"] is False
+    assert not list(tmp_path.glob("result.json"))
 
+
+@needs_app
+@needs_render
+def test_render_plate(cube, tmp_path):
+    project = tmp_path / "kubus.3mf"
+    core.prepare_project([str(cube)], X1C, "Generic PETG", output=str(project))
     png, meta = core.render_plate(str(project))
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and "export-png" in meta["rendered_by"]
     assert not list(tmp_path.glob("result.json"))
+
+
+def test_common_stem():
+    stem = lambda *names: core._common_stem([Path(n) for n in names])
+    assert stem("Fiat500-onder.stl") == "Fiat500-onder"
+    assert stem("Fiat500-onder.stl", "Fiat500-boven.stl") == "Fiat500"
+    assert stem("a.stl", "b.stl") == "a-plaat"
 
 
 @needs_app
@@ -155,3 +170,15 @@ def test_plain_3mf_without_bambu_settings(box_3mf, tmp_path):
         core.prepare_project([str(project)], X1C, "Generic PETG", output=str(tmp_path / "nogmaals.3mf"))
     with pytest.raises(core.BambuError, match="overschrijven"):
         core.prepare_project([str(box_3mf)], X1C, "Generic PETG", output=str(box_3mf))
+
+
+def test_render_without_graphics_says_so(cube, monkeypatch):
+    """Zonder grafische omgeving meldt Bambu Studio succes maar schrijft het geen plaatje."""
+    from bambu_mcp import cli
+
+    def fake_run(args, work, timeout=None, check=True):
+        return cli.CliRun(0, "", "", work / "out")
+
+    monkeypatch.setattr(cli, "run", fake_run)
+    with pytest.raises(core.BambuError, match="geen grafische omgeving"):
+        core.render_plate(str(cube))

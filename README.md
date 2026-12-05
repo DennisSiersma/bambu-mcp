@@ -119,7 +119,8 @@ project rather than a preset, such as `wipe_tower_x` and `wipe_tower_y`, work th
 - An existing Bambu Studio project cannot be re-plated; `slice` can re-slice it with other presets
   or settings.
 - Rotation and scale apply per model, not per body inside a 3MF.
-- The picture shows the models, not the bed and not the toolpaths.
+- The picture shows the models, not the bed and not the toolpaths. It needs a graphical session:
+  on a machine without one (a server, a CI runner) `render_plate` reports that no picture was made.
 - Only Bambu Lab (`BBL`) presets and your own presets are listed, not other vendors'.
 - Print time and weight are the slicer's estimates.
 - Error messages are in Dutch.
@@ -135,7 +136,8 @@ Tests that need Bambu Studio are skipped when the app is not installed. On GitHu
 ([tests.yml](.github/workflows/tests.yml)) every push and pull request runs the tests that need no
 app on Linux, and the full suite on a macOS runner with Bambu Studio 02.09.02.62 downloaded from
 Bambu Lab's releases. A weekly run does the same with the newest release, so a Bambu Studio update
-that breaks something shows up there.
+that breaks something shows up there. The one test that is skipped on GitHub is the plate picture:
+a hosted runner has no graphics, and Bambu Studio then writes no image.
 
 ```bash
 uv run python tests/e2e_fiat.py

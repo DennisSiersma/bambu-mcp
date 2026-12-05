@@ -367,7 +367,11 @@ def _place(src: Path, dst: Path, inputs: list[Path]) -> bool:
 def _common_stem(files: list[Path]) -> str:
     if len(files) == 1:
         return files[0].stem
-    prefix = os.path.commonprefix([f.stem for f in files]).rstrip("-_ .")
+    stems = [f.stem for f in files]
+    n = 0
+    while n < min(map(len, stems)) and len({s[n] for s in stems}) == 1:
+        n += 1
+    prefix = stems[0][:n].rstrip("-_ .")
     return prefix if len(prefix) >= 3 else f"{files[0].stem}-plaat"
 
 
@@ -815,6 +819,12 @@ def render_plate(
                 if pngs:
                     data = pngs[0].read_bytes()
                     info["rendered_by"] = "Bambu Studio --export-png"
+                else:
+                    # Zonder grafische omgeving (bijvoorbeeld op een bouwserver) meldt Bambu Studio
+                    # succes maar schrijft het geen plaatje.
+                    info["render_error"] = (
+                        "Bambu Studio schreef geen plaatje; dat gebeurt als er geen grafische omgeving is."
+                    )
             except cli.CliError as e:
                 info["render_error"] = str(e)
         if data is None and f.suffix.lower() == ".3mf":

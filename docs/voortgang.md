@@ -96,7 +96,7 @@ Op verzoek van Dennis gebouwd:
 
 Getest op deze Mac (niets geprint):
 
-- `uv run pytest -q`: 27 tests geslaagd. Zonder de app: 18 geslaagd, 9 overgeslagen.
+- `uv run pytest -q`: 30 tests geslaagd. Zonder de app: 20 geslaagd, 10 overgeslagen.
 - `tests/e2e_fiat.py`, zelfde printer, proces, filament en plaat als hierboven:
 
   | Wat | Printtijd | Filament | Opmerking |
@@ -125,14 +125,17 @@ Wat onderweg bleek:
   naar binnen; `wipe_tower_x` en `wipe_tower_y` zijn ook zelf in te stellen.
 - **Een 3MF-invoer met dezelfde naam als de standaarduitvoer** zou worden overschreven; de
   uitvoer heet dan `<naam>-project.3mf`.
+- **Zonder grafische omgeving meldt `--export-png` succes maar schrijft het niets.** Zo bleek op
+  de runner van GitHub. `render_plate` zegt dat nu met zoveel woorden.
 
 ## Open
 
 Niet getest of niet bewezen:
 
-- **De workflow op GitHub**: of beide jobs slagen is bij het schrijven hiervan nog niet gezien.
-  Vooral de macOS-job is onzeker (Bambu Studio op een runner zonder beeldscherm, het plaatje
-  via `--export-png`).
+- **Het plaatje op GitHub**: op de macOS-runner slaagden bij de eerste run 26 van de 27 tests,
+  ook het slicen. Alleen `--export-png` schreef daar geen plaatje (geen grafische omgeving);
+  die test wordt op GitHub overgeslagen en is dus alleen op deze Mac bewezen.
+- **De wekelijkse run met de nieuwste Bambu Studio** heeft nog niet gedraaid.
 - **Meerkleurendruk op de printer**: alleen gesliced. De plek van de afveegtoren en de
   spoelhoeveelheden zijn de standaardwaarden van Bambu Studio en zijn niet beoordeeld.
 - **Draaien over andere hoeken dan 180 graden** is alleen met een kubus en een balk getest, niet
