@@ -5,7 +5,8 @@ beeld: versturen gebeurt in de app.
 
 ## Nu
 
-- Eerste versie (0.1.0) staat op `main`. Er loopt geen ander werk.
+- Eerste versie (0.1.0) staat op `main`, openbaar op https://github.com/DennisSiersma/bambu-mcp
+  (eerste commit `a74933a`). Er loopt geen ander werk.
 
 ## Wacht op een besluit van Dennis
 
@@ -16,7 +17,7 @@ beeld: versturen gebeurt in de app.
 
 ## Af
 
-### 5 december 2026 - eerste versie
+### 5 december 2026 - eerste versie (commit `a74933a`)
 
 Zes tools: `list_presets`, `model_info`, `prepare_project`, `slice`, `render_plate`,
 `open_in_bambu_studio`. Gebouwd tegen Bambu Studio 02.09.02.62.
