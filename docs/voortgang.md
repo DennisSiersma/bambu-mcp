@@ -21,7 +21,8 @@ Zes tools: `list_presets`, `model_info`, `prepare_project`, `slice`, `render_pla
 
 Op 5 december 2026 met akkoord van Dennis toegevoegd aan Claude Code als `bambu-studio`
 (gebruikersinstelling, `claude mcp add --scope user`); `claude mcp get bambu-studio` meldde
-daarna "Connected". Aan Claude Desktop (`claude_desktop_config.json`) is hij niet toegevoegd.
+daarna "Connected". Dezelfde dag ook toegevoegd aan Claude Desktop (`claude_desktop_config.json`,
+met een reservekopie ernaast); of Claude Desktop hem na een herstart laadt, is niet nagekeken.
 
 Op 5 december 2026 koos Dennis de MIT-licentie; `LICENSE` staat in de repo.
 
