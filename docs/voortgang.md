@@ -10,8 +10,6 @@ beeld: versturen gebeurt in de app.
 
 ## Wacht op een besluit van Dennis
 
-- **Toevoegen aan Claude.** De server staat nog niet in de Claude-instellingen. Opdracht:
-  `claude mcp add --scope user bambu-studio -- uv run --directory "<pad naar deze map>" bambu-mcp`.
 - **Licentie.** De repo is openbaar maar heeft nog geen licentiebestand; zonder licentie mag
   een ander de code formeel niet hergebruiken.
 
@@ -21,6 +19,10 @@ beeld: versturen gebeurt in de app.
 
 Zes tools: `list_presets`, `model_info`, `prepare_project`, `slice`, `render_plate`,
 `open_in_bambu_studio`. Gebouwd tegen Bambu Studio 02.09.02.62.
+
+Op 5 december 2026 met akkoord van Dennis toegevoegd aan Claude Code als `bambu-studio`
+(gebruikersinstelling, `claude mcp add --scope user`); `claude mcp get bambu-studio` meldde
+daarna "Connected". Aan Claude Desktop (`claude_desktop_config.json`) is hij niet toegevoegd.
 
 Getest op deze Mac (niets geprint):
 
