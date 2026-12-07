@@ -5,13 +5,26 @@ beeld: versturen gebeurt in de app.
 
 ## Nu
 
-- Alles staat op `main`, openbaar op https://github.com/DennisSiersma/bambu-mcp. Er loopt geen
-  ander werk. De server die in Claude Code en Claude Desktop is ingesteld draait uit deze map,
-  waar `main` is uitgecheckt.
+- `main` staat openbaar op https://github.com/DennisSiersma/bambu-mcp.
+- **Branch `toegangsfout-tb5` (7 december 2026, alleen lokaal):** de wijzigingen voor de
+  toegangsfout hieronder, met akkoord van Dennis gecommit. Niet naar GitHub gestuurd, geen pull
+  request. In deze map is die branch uitgecheckt; de server die in Claude Code en Claude Desktop is
+  ingesteld draait uit deze map en dus met die wijzigingen.
+- **De server start op dit moment niet in een nieuwe sessie.** F-Secure blokkeert `uv` en de Python
+  van uv op de TB5 SSD (zie 7 december hieronder); Claude Code meldt dan "Connection closed". Om
+  15:04 op 7 december gold dat nog.
 
 ## Wacht op een besluit van Dennis
 
-- Niets.
+- **F-Secure.** De connector kan pas weer op de TB5 SSD lezen en schrijven als F-Secure de twee
+  programma's toelaat: de Python van uv (`~/.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/bin/python3.13`)
+  en `uv` zelf (`/opt/homebrew/Cellar/uv/0.11.14/bin/uv`). Dat is een instelling van de beveiliging
+  en dus aan Dennis; er is niets aan F-Secure veranderd en de app is niet bekeken. Het alternatief
+  is de blokkade laten staan en met de connector alleen werken in mappen waar de programma's wel
+  mogen komen; welke dat zijn is niet uitgezocht (lezen in de thuismap ging goed, `uv` mocht om
+  15:02 niet in zijn eigen cache in de thuismap schrijven).
+- **Branch `toegangsfout-tb5` naar GitHub sturen** en als pull request aanbieden (dan draaien ook
+  de tests op GitHub), en daarna samenvoegen met `main`.
 
 ## Af
 
@@ -127,9 +140,102 @@ Wat onderweg bleek:
 - **Zonder grafische omgeving meldt `--export-png` succes maar schrijft het niets.** Zo bleek op
   de runner van GitHub. `render_plate` zegt dat nu met zoveel woorden.
 
+### 7 december 2026 - "Operation not permitted" op de TB5 SSD (branch `toegangsfout-tb5`, lokaal)
+
+Wat er gebeurde, vanuit een andere sessie: `prepare_project` met uitvoer in een nieuwe map op de
+TB5 SSD meldde "Kon ... niet schrijven: [Errno 1] Operation not permitted", terwijl het project
+(146033 bytes) er heel stond. Daarna kon `model_info` dat project niet openen, en `slice` behandelde
+het als los model en vroeg om printer en filament.
+
+**Oorzaak: F-Secure, niet de connector en niet het bestand.** Het systeemlogboek (`log show`,
+proces `fscxfenced`) laat per geweigerde handeling zien: "Not showing the access prompt in simple
+mode", "no valid user response (code 4), denying access", regel "<no rule; user agent blocked
+access>". Het gaat om programma's zonder handtekening van een ontwikkelaar: de Python die uv
+installeert en `uv` van Homebrew zijn alleen lokaal ("ad hoc") ondertekend. Programma's met een
+geldige handtekening en team-ID laat F-Secure volgens hetzelfde logboek door "as per system
+policy"; Bambu Studio heeft zo'n handtekening en `cat` en de Python van macOS zijn van Apple. Het
+bestand zelf heeft gewone rechten en geen bijzondere kenmerken.
+
+Nagebootst op 7 december rond 14:58 met de Python van uv in een eigen proefmap onder `work/`:
+
+| Handeling op de TB5 SSD | Uitkomst |
+| --- | --- |
+| map aanmaken, map lezen, `stat`, tijdstempel zetten | mag |
+| nieuw bestand aanmaken en vullen | mag |
+| bestaand bestand openen (lezen of aanvullen) | geweigerd |
+| hernoemen, wissen, lege map weghalen | geweigerd |
+| kopiëren zoals `shutil.move` dat doet (`fcopyfile`) | alle bytes staan er, daarna toch een fout |
+
+Dat verklaart alles wat er gebeurde:
+
+- `shutil.move` van de tijdelijke map naar de schijf kopieert eerst; de gegevens kwamen aan, de
+  laatste stap van het kopiëren werd geweigerd, dus een foutmelding met een heel bestand. De bron
+  in de tijdelijke map bleef staan.
+- Teruglezen opent een bestaand bestand en werd dus geweigerd. `threemf.is_bambu` slikte die fout
+  in en zei "geen project"; daardoor viel `slice` terug op losse modellen.
+- Een STL op dezelfde schijf "werkte" omdat de connector een STL nooit zelf opent: Bambu Studio
+  leest hem. Hetzelfde geldt voor `render_plate` en `open_in_bambu_studio`.
+- Een kopie in `/private/tmp` werkte omdat de blokkade daar niet geldt.
+
+Tijdlijn uit het logboek: blokkades van deze programma's op de TB5 SSD op 7 december van 07:56 tot
+08:10 en vanaf 14:44:02 (de schrijfactie hierboven). Op 5 en 6 december staat er geen enkele in het
+logboek. Vanaf 14:50 weigert F-Secure ook `uv` zelf (lezen van `pyproject.toml` op de schijf), en om
+15:02 het schrijven in zijn eigen cache in de thuismap. Sindsdien start de server niet in een nieuwe
+sessie; `albelli-mcp`, dat op dezelfde manier vanaf deze schijf draait, ook niet.
+
+Wat er in de connector is veranderd (de blokkade zelf blijft staan; de connector gaat er niet
+omheen, bijvoorbeeld door het kopiëren aan een ander programma over te laten):
+
+- **Nieuw `files.py`.** Uitvoer gaat via een tijdelijk bestand naast de bestemming en wordt in één
+  stap op zijn plek gezet, zodat er onder de gevraagde naam nooit een half bestand staat. Mislukt
+  het, dan ruimt de connector het tijdelijke bestand en de mappen die hij zelf aanmaakte weer op,
+  en zegt hij erbij of het bestaande bestand ongemoeid is en wat hij niet mocht weghalen.
+- **Vooraf kijken.** `prepare_project` en `slice` openen, vóór Bambu Studio gaat rekenen, een
+  bestaand bestand bij de bestemming (alleen lezen). Wordt dat geweigerd, dan stoppen ze met een
+  melding en is er niets aangemaakt. Een proef met een nieuw bestand kan niet: onder deze blokkade
+  mag dat daarna niet meer weg.
+- **De melding zegt waar het aan ligt.** Bij "Operation not permitted": dat het niet aan het bestand
+  ligt, dat macOS of beveiligingssoftware het programma tegenhoudt, en welk programma dat is. Gewone
+  rechtenfouten ("Permission denied") krijgen een eigen, kortere zin.
+- **Een project dat niet gelezen mag worden is een fout**, geen "los model": `slice`, `model_info`,
+  `prepare_project` en `render_plate` melden het. `open_in_bambu_studio` opent het bestand toch en
+  zegt dat de connector het zelf niet kon lezen.
+- `render_plate` schrijft zijn plaatje op dezelfde manier weg.
+
+Getest op deze Mac op 7 december (niets geprint):
+
+- 42 tests geslaagd, 1 overgeslagen, waaronder 12 nieuwe in `tests/test_files.py`. Die bootsen de
+  blokkade na (bestaand bestand openen, hernoemen en wissen geven "Operation not permitted") en
+  draaien zonder de schijf en zonder F-Secure. **Niet met `uv run pytest` gedraaid**, want `uv` was
+  geblokkeerd: de tests zijn gedraaid met de Python van uv rechtstreeks, op een kopie van de repo
+  en van de pakketten uit `.venv` in een tijdelijke map.
+- De overgeslagen test is de rondgang op een echte plek (`BAMBU_MCP_TEST_DIR`): project in een
+  nieuwe map, teruglezen, slicen. Op een map op de interne schijf: geslaagd.
+- Dezelfde rondgang en losse aanroepen op de TB5 SSD, met de blokkade actief: `prepare_project`
+  stopt vooraf met de nieuwe melding en maakt geen map en geen bestand aan; `slice` en `model_info`
+  op het project van 7 december geven de nieuwe leesmelding in plaats van de vraag om printer en
+  filament.
+
+Niet gedaan of niet nagegaan:
+
+- **Schrijven naar de TB5 SSD en daar teruglezen werkt nog niet**; dat kan pas als F-Secure de
+  programma's toelaat (besluit van Dennis, zie boven). Daarna de rondgang draaien met
+  `BAMBU_MCP_TEST_DIR` op een map op die schijf.
+- Waarom de blokkade komt en gaat (5 en 6 december niets, 7 december twee perioden) is niet
+  vastgesteld. Ook niet of ze voor de hele schijf geldt of voor bepaalde mappen.
+- Niet naar GitHub gestuurd; de tests op GitHub (Linux en macOS) hebben met deze
+  wijzigingen dus niet gedraaid.
+- De server is niet via een MCP-client aangeroepen met de nieuwe code (hij start niet zolang `uv`
+  geblokkeerd is).
+- Het bestand in `fiat-sleutelhoes/print/` is niet gewijzigd. De eigen proefmap onder `work/` is
+  weer weggehaald. In de gebeurtenissenlijst van F-Secure staan door de proeven extra meldingen
+  over de Python van uv.
+
 ## Open
 
 Niet getest of niet bewezen:
+
+- **De toegangsfout van 7 december**: zie de lijst "Niet gedaan of niet nagegaan" daar.
 
 - **Het plaatje op GitHub**: op de macOS-runner slaagden bij de eerste run 26 van de 27 tests,
   ook het slicen. Alleen `--export-png` schreef daar geen plaatje (geen grafische omgeving);

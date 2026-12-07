@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from . import files
+
 PROJECT_SETTINGS = "Metadata/project_settings.config"
 MODEL_SETTINGS = "Metadata/model_settings.config"
 SLICE_INFO = "Metadata/slice_info.config"
@@ -21,17 +23,27 @@ class ThreeMFError(Exception):
     pass
 
 
+class ThreeMFAccessError(ThreeMFError):
+    """Het bestand mag niet gelezen worden; dat zegt niets over wat erin staat."""
+
+
 def _open(path: Path) -> zipfile.ZipFile:
     try:
         return zipfile.ZipFile(path)
+    except PermissionError as e:
+        raise ThreeMFAccessError(files.read_error(Path(path), e)) from None
     except (OSError, zipfile.BadZipFile) as e:
         raise ThreeMFError(f"Kon {Path(path).name} niet openen als 3MF: {e}") from None
 
 
 def is_bambu(path: Path) -> bool:
+    """Of dit een Bambu Studio-project is. Een bestand dat niet gelezen mag worden geeft een fout,
+    geen "nee": anders wordt een project stilzwijgend als los model behandeld."""
     try:
         with _open(path) as z:
             return PROJECT_SETTINGS in z.namelist()
+    except ThreeMFAccessError:
+        raise
     except ThreeMFError:
         return False
 
@@ -108,6 +120,8 @@ def object_names(path: Path) -> list[str]:
             if MODEL_SETTINGS not in z.namelist():
                 return []
             root = ET.fromstring(z.read(MODEL_SETTINGS))
+    except ThreeMFAccessError:
+        raise
     except (ET.ParseError, ThreeMFError):
         return []
     out = []
