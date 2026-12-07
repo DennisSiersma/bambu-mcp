@@ -6,10 +6,11 @@ beeld: versturen gebeurt in de app.
 ## Nu
 
 - `main` staat openbaar op https://github.com/DennisSiersma/bambu-mcp.
-- **Branch `toegangsfout-tb5` (7 december 2026, alleen lokaal):** de wijzigingen voor de
-  toegangsfout hieronder, met akkoord van Dennis gecommit. Niet naar GitHub gestuurd, geen pull
-  request. In deze map is die branch uitgecheckt; de server die in Claude Code en Claude Desktop is
-  ingesteld draait uit deze map en dus met die wijzigingen.
+- **Branch `toegangsfout-tb5` (7 december 2026):** de wijzigingen voor de toegangsfout hieronder,
+  met akkoord van Dennis gecommit en als pull request aangeboden:
+  https://github.com/DennisSiersma/bambu-mcp/pull/2. Nog niet samengevoegd met `main`. In deze map
+  is die branch uitgecheckt; de server die in Claude Code en Claude Desktop is ingesteld draait uit
+  deze map en dus met die wijzigingen.
 - **De server start op dit moment niet in een nieuwe sessie.** F-Secure blokkeert `uv` en de Python
   van uv op de TB5 SSD (zie 7 december hieronder); Claude Code meldt dan "Connection closed". Om
   15:04 op 7 december gold dat nog.
@@ -23,8 +24,7 @@ beeld: versturen gebeurt in de app.
   is de blokkade laten staan en met de connector alleen werken in mappen waar de programma's wel
   mogen komen; welke dat zijn is niet uitgezocht (lezen in de thuismap ging goed, `uv` mocht om
   15:02 niet in zijn eigen cache in de thuismap schrijven).
-- **Branch `toegangsfout-tb5` naar GitHub sturen** en als pull request aanbieden (dan draaien ook
-  de tests op GitHub), en daarna samenvoegen met `main`.
+- **Pull request 2 samenvoegen** met `main` (https://github.com/DennisSiersma/bambu-mcp/pull/2).
 
 ## Af
 
@@ -140,7 +140,7 @@ Wat onderweg bleek:
 - **Zonder grafische omgeving meldt `--export-png` succes maar schrijft het niets.** Zo bleek op
   de runner van GitHub. `render_plate` zegt dat nu met zoveel woorden.
 
-### 7 december 2026 - "Operation not permitted" op de TB5 SSD (branch `toegangsfout-tb5`, lokaal)
+### 7 december 2026 - "Operation not permitted" op de TB5 SSD (pull request 2, niet samengevoegd)
 
 Wat er gebeurde, vanuit een andere sessie: `prepare_project` met uitvoer in een nieuwe map op de
 TB5 SSD meldde "Kon ... niet schrijven: [Errno 1] Operation not permitted", terwijl het project
@@ -223,8 +223,8 @@ Niet gedaan of niet nagegaan:
   `BAMBU_MCP_TEST_DIR` op een map op die schijf.
 - Waarom de blokkade komt en gaat (5 en 6 december niets, 7 december twee perioden) is niet
   vastgesteld. Ook niet of ze voor de hele schijf geldt of voor bepaalde mappen.
-- Niet naar GitHub gestuurd; de tests op GitHub (Linux en macOS) hebben met deze
-  wijzigingen dus niet gedraaid.
+- De uitkomst van de tests op GitHub (Linux en macOS) voor pull request 2 staat hier nog niet;
+  zie de pull request.
 - De server is niet via een MCP-client aangeroepen met de nieuwe code (hij start niet zolang `uv`
   geblokkeerd is).
 - Het bestand in `fiat-sleutelhoes/print/` is niet gewijzigd. De eigen proefmap onder `work/` is
