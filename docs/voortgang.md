@@ -5,19 +5,16 @@ beeld: versturen gebeurt in de app.
 
 ## Nu
 
-- `main` staat openbaar op https://github.com/DennisSiersma/bambu-mcp.
-- **Branch `toegangsfout-tb5` (7 december 2026):** de wijzigingen voor de toegangsfout hieronder,
-  met akkoord van Dennis gecommit en als pull request aangeboden:
-  https://github.com/DennisSiersma/bambu-mcp/pull/2. Nog niet samengevoegd met `main`. In deze map
-  is die branch uitgecheckt; de server die in Claude Code en Claude Desktop is ingesteld draait uit
-  deze map en dus met die wijzigingen.
+- Alles staat op `main`, openbaar op https://github.com/DennisSiersma/bambu-mcp. Er loopt geen
+  ander werk. De server die in Claude Code en Claude Desktop is ingesteld draait uit deze map,
+  waar `main` weer is uitgecheckt. De branch `toegangsfout-tb5` bestaat nog, lokaal en op GitHub.
 - **F-Secure blokkeert niet meer** (stand 7 december 2026, 21:15): de Python van uv leest en
   schrijft weer op de TB5 SSD en `uv run` werkt. Dennis heeft die avond twee regels in F-Secure
   toegevoegd; zie 7 december hieronder, ook voor wat daar niet aan bewezen is.
 
 ## Wacht op een besluit van Dennis
 
-- **Pull request 2 samenvoegen** met `main` (https://github.com/DennisSiersma/bambu-mcp/pull/2).
+- Niets.
 
 ## Af
 
@@ -133,7 +130,13 @@ Wat onderweg bleek:
 - **Zonder grafische omgeving meldt `--export-png` succes maar schrijft het niets.** Zo bleek op
   de runner van GitHub. `render_plate` zegt dat nu met zoveel woorden.
 
-### 7 december 2026 - "Operation not permitted" op de TB5 SSD (pull request 2, niet samengevoegd)
+### 7 december 2026 - "Operation not permitted" op de TB5 SSD (pull request 2, samengevoegd als `826b1c2`)
+
+https://github.com/DennisSiersma/bambu-mcp/pull/2, op 8 december 2026 met akkoord van Dennis
+samengevoegd nadat beide tests op GitHub groen waren op de laatste commit (`9b66bf7`). De volledige
+reeks op macOS was daar eerst door GitHub afgebroken omdat er geen runner beschikbaar kwam, en is
+opnieuw gestart. Na het samenvoegen op deze Mac op `main`: `uv run --locked pytest -q`, 42
+geslaagd, 1 overgeslagen (de rondgang zonder `BAMBU_MCP_TEST_DIR`).
 
 Wat er gebeurde, vanuit een andere sessie: `prepare_project` met uitvoer in een nieuwe map op de
 TB5 SSD meldde "Kon ... niet schrijven: [Errno 1] Operation not permitted", terwijl het project
