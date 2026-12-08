@@ -124,6 +124,11 @@ project rather than a preset, such as `wipe_tower_x` and `wipe_tower_y`, work th
 - Only Bambu Lab (`BBL`) presets and your own presets are listed, not other vendors'.
 - Print time and weight are the slicer's estimates.
 - Error messages are in Dutch.
+- The server reads and writes model files itself, with the Python it runs in. If macOS or security
+  software denies that program access to a folder ("Operation not permitted"), the tools say so and
+  write nothing; they do not work around it. Allow the program named in the message, or use a
+  folder it may use. Seen with F-Secure on an external disk, see
+  [docs/voortgang.md](docs/voortgang.md).
 - A Bambu Studio update can change options and file layout; run the tests again after one.
 
 ## Tests
@@ -138,6 +143,14 @@ app on Linux, and the full suite on a macOS runner with Bambu Studio 02.09.02.62
 Bambu Lab's releases. A weekly run does the same with the newest release, so a Bambu Studio update
 that breaks something shows up there. The one test that is skipped on GitHub is the plate picture:
 a hosted runner has no graphics, and Bambu Studio then writes no image.
+
+To check that the server can write and read back in a particular place (an external disk, a
+network share), point `BAMBU_MCP_TEST_DIR` at a folder there; one extra test then makes a project
+in a new subfolder, reads it back, slices it and removes the subfolder again:
+
+```bash
+BAMBU_MCP_TEST_DIR="/Volumes/Some Disk/some folder" uv run pytest -q -k round_trip
+```
 
 ```bash
 uv run python tests/e2e_fiat.py

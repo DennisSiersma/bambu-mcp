@@ -11,6 +11,8 @@ import math
 import struct
 from pathlib import Path
 
+from . import files
+
 _TRI = struct.Struct("<12fH")
 
 
@@ -32,7 +34,7 @@ def read_stl(path: Path) -> list[float]:
     try:
         data = Path(path).read_bytes()
     except OSError as e:
-        raise MeshError(f"Kon {Path(path).name} niet lezen: {e}") from None
+        raise MeshError(files.read_error(Path(path), e)) from None
     verts: list[float] = []
     if _is_binary(data):
         (n,) = struct.unpack_from("<I", data, 80)

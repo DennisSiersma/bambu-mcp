@@ -14,7 +14,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import cli, mesh, threemf
+from . import cli, files, mesh, threemf
 from . import profiles as P
 
 VIEWS = {"iso": 0, "top_front": 1, "left": 2, "right": 3, "iso_1": 10, "iso_2": 11, "iso_3": 12}
@@ -51,6 +51,21 @@ def _inputs(models: str | list[str], allowed: tuple[str, ...]) -> list[Path]:
             raise BambuError(f"{p.name}: alleen {', '.join(allowed)} wordt ondersteund.")
         out.append(p)
     return out
+
+
+def _is_bambu(p: Path) -> bool:
+    try:
+        return threemf.is_bambu(p)
+    except threemf.ThreeMFError as e:
+        raise BambuError(str(e)) from None
+
+
+def _check_destination(dst: Path) -> None:
+    """Stop vóór het rekenwerk als de uitvoer straks niet neergezet kan worden."""
+    try:
+        files.check_destination(dst)
+    except files.AccessError as e:
+        raise BambuError(str(e)) from None
 
 
 def fmt_time(seconds: float | int | None) -> str | None:
@@ -261,7 +276,7 @@ def _stage(specs: list[ModelSpec], n_filaments: int, work: Path, timeout: float 
         sources = [s.path]
         converted = s.path.suffix.lower() == ".3mf"
         if converted:
-            if threemf.is_bambu(s.path):
+            if _is_bambu(s.path):
                 raise BambuError(
                     f"{s.path.name} is al een Bambu Studio-project. Geef het aan slice (eventueel met andere "
                     "profielen of settings), of open het in de app."
@@ -356,12 +371,9 @@ def _place(src: Path, dst: Path, inputs: list[Path]) -> bool:
     if dst.is_dir():
         raise BambuError(f"{dst} is een map; geef een bestandsnaam op.")
     try:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        replaced = dst.exists()
-        shutil.move(str(src), str(dst))
-    except OSError as e:
-        raise BambuError(f"Kon {dst} niet schrijven: {e}") from None
-    return replaced
+        return files.place(src, dst)
+    except files.AccessError as e:
+        raise BambuError(str(e)) from None
 
 
 def _common_stem(files: list[Path]) -> str:
@@ -469,11 +481,14 @@ def model_info(path: str, timeout_s: float | None = None) -> dict:
         raise BambuError(f"Bambu Studio gaf geen gegevens over {f.name}. " + " ".join(r.log[-3:]))
     out: dict = {"file": str(f), "format": f.suffix.lower().lstrip(".")}
     if f.suffix.lower() == ".3mf":
-        names = threemf.object_names(f)
+        try:
+            names = threemf.object_names(f)
+            proj = threemf.summary(f)
+        except threemf.ThreeMFError as e:
+            raise BambuError(str(e)) from None
         if len(names) == len(objs):
             for o, n in zip(objs, names):
                 o["name"] = n
-        proj = threemf.summary(f)
         if proj:
             out["project"] = proj
             try:
@@ -600,6 +615,7 @@ def prepare_project(
         raise BambuError("De uitvoer moet op .3mf eindigen.")
     if dst in paths:
         raise BambuError(f"De uitvoer zou het invoerbestand overschrijven: {dst}. Geef een andere naam met output.")
+    _check_destination(dst)
     with cli.workdir() as w:
         return _prepare(specs, dst, printer, filament, process, arrange, orient, bed_type, settings, filament_colors, timeout_s, w)
 
@@ -615,7 +631,10 @@ def _project_load_args(
     if not (printer or process or filament or settings):
         return [], []
     idx = _index()
-    ps = threemf.project_settings(project)
+    try:
+        ps = threemf.project_settings(project)
+    except threemf.ThreeMFError as e:
+        raise BambuError(str(e)) from None
     names: dict = {}
     if printer:
         names["machine"] = _resolve(idx, "machine", printer)
@@ -692,7 +711,7 @@ def slice_model(
 ) -> dict:
     specs = _specs(models, (".stl", ".3mf"))
     paths = [s.path for s in specs]
-    projects = [p for p in paths if p.suffix.lower() == ".3mf" and threemf.is_bambu(p)]
+    projects = [p for p in paths if p.suffix.lower() == ".3mf" and _is_bambu(p)]
     warnings: list[str] = []
     with cli.workdir() as w:
         if projects:
@@ -723,6 +742,7 @@ def slice_model(
         dst = _path(output) if output else base.with_name(base.name + ".gcode.3mf")
         if dst.suffix.lower() != ".3mf":
             raise BambuError("De uitvoer moet op .3mf eindigen (gebruikelijk: .gcode.3mf).")
+        _check_destination(dst)
         r = _run(
             [*load_args, "--slice", "0", "--export-3mf", "sliced.gcode.3mf", str(project)],
             w,
@@ -807,7 +827,10 @@ def render_plate(
     if view == "top":
         if f.suffix.lower() != ".3mf":
             raise BambuError("Het bovenaanzicht komt uit een project; maak eerst een project met prepare_project.")
-        data = threemf.thumbnail(f, plate, "top")
+        try:
+            data = threemf.thumbnail(f, plate, "top")
+        except threemf.ThreeMFError as e:
+            raise BambuError(str(e)) from None
         if data is None:
             raise BambuError(f"{f.name} bevat geen bovenaanzicht voor plaat {plate}.")
         info["rendered_by"] = "thumbnail stored in the 3MF"
@@ -828,7 +851,10 @@ def render_plate(
             except cli.CliError as e:
                 info["render_error"] = str(e)
         if data is None and f.suffix.lower() == ".3mf":
-            data = threemf.thumbnail(f, plate, "plate")
+            try:
+                data = threemf.thumbnail(f, plate, "plate")
+            except threemf.ThreeMFError as e:
+                info["render_error"] = f"{info.get('render_error', '')} {e}".strip()
             if data is not None:
                 info["rendered_by"] = "thumbnail stored in the 3MF (the live render failed)"
         if data is None:
@@ -839,11 +865,12 @@ def render_plate(
         dst = _path(output)
         if dst.suffix.lower() != ".png":
             raise BambuError("De uitvoer moet op .png eindigen.")
+        if dst.is_dir():
+            raise BambuError(f"{dst} is een map; geef een bestandsnaam op.")
         try:
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_bytes(data)
-        except OSError as e:
-            raise BambuError(f"Kon {dst} niet schrijven: {e}") from None
+            files.write_bytes(dst, data)
+        except files.AccessError as e:
+            raise BambuError(str(e)) from None
         info["saved"] = str(dst)
     return data, info
 
@@ -871,8 +898,14 @@ def open_in_bambu_studio(path: str) -> dict:
     if r.returncode != 0:
         raise BambuError(f"Kon Bambu Studio niet starten: {r.stderr.strip()}")
     out = {"opened": str(f), "was_running": was_running}
-    sliced = f.suffix.lower() == ".3mf" and threemf.is_bambu(f) and threemf.is_sliced(f)
-    if sliced:
+    try:
+        sliced = f.suffix.lower() == ".3mf" and threemf.is_bambu(f) and threemf.is_sliced(f)
+    except threemf.ThreeMFError:
+        # Bambu Studio leest het bestand zelf; dat de connector het niet mag lezen houdt het openen niet tegen.
+        sliced = None
+    if sliced is None:
+        out["note"] = "Opened in Bambu Studio. The connector itself could not read the file, so it cannot tell whether it is sliced."
+    elif sliced:
         out["note"] = "Sliced file: Bambu Studio shows the preview. The user checks it and sends it to the printer there."
     else:
         out["note"] = "Project opened in Prepare. The user slices and prints in Bambu Studio."

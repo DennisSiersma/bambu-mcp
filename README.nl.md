@@ -124,6 +124,11 @@ project horen en niet bij een profiel, zoals `wipe_tower_x` en `wipe_tower_y`, w
   plaatje is gemaakt.
 - Alleen de profielen van Bambu Lab (`BBL`) en je eigen profielen, niet die van andere merken.
 - Printtijd en gewicht zijn schattingen van de slicer.
+- De server leest en schrijft modelbestanden zelf, met de Python waarin hij draait. Weigert macOS
+  of beveiligingssoftware dat programma de toegang tot een map ("Operation not permitted"), dan
+  zeggen de tools dat en schrijven ze niets; ze gaan er niet omheen. Sta het programma uit de
+  melding toe, of gebruik een map waar het wel mag komen. Gezien met F-Secure op een externe
+  schijf, zie [docs/voortgang.md](docs/voortgang.md).
 - Bij een update van Bambu Studio kunnen opties en bestandsopbouw veranderen; draai dan de
   tests opnieuw.
 
@@ -140,6 +145,14 @@ uit de releases van Bambu Lab. Een wekelijkse run doet hetzelfde met de nieuwste
 een update van Bambu Studio iets, dan zie je het daar. Eén test wordt op GitHub overgeslagen: het
 plaatje van de plaat. Een runner heeft geen grafische omgeving en Bambu Studio schrijft dan geen
 afbeelding.
+
+Om na te gaan of de server op een bepaalde plek kan schrijven en teruglezen (een externe schijf,
+een netwerkmap), zet je `BAMBU_MCP_TEST_DIR` op een map daar. Eén extra test maakt dan een project
+in een nieuwe submap, leest het terug, slicet het en haalt de submap weer weg:
+
+```bash
+BAMBU_MCP_TEST_DIR="/Volumes/Een schijf/een map" uv run pytest -q -k round_trip
+```
 
 ```bash
 uv run python tests/e2e_fiat.py
